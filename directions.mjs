@@ -28,7 +28,7 @@ function compact(r){
   if(streets.at(-1)?.name===name)streets.at(-1).distance+=s.distance
   else streets.push({name,distance:s.distance})
  }
- return {line,status,usedNumeric,levels:levelsByEdge,streets,summary:String(leg.summary||'').slice(0,180),distance:r.distance,duration:r.duration}
+ return {typical:positive(r.duration_typical)?r.duration_typical:null,line,status,usedNumeric,levels:levelsByEdge,streets,summary:String(leg.summary||'').slice(0,180),distance:r.distance,duration:r.duration}
 }
 export async function directions(hub,id,data,send=fetch){
  const points=data?.points
