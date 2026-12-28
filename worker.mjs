@@ -5,6 +5,8 @@ import {trafficStore} from './traffic.mjs'
 const headers={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','Permissions-Policy':'geolocation=(self), camera=(), microphone=()','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
 const json=(x={},status=200,extra={})=>Response.json(x,{status,headers:{...headers,...extra}})
 const enc=new TextEncoder()
+// Le nom standard est prioritaire si les deux secrets existent.
+const userSecret=env=>env.RV_USERS ?? env['rv-USERS']
 async function check(req,users){
  const raw=req.headers.get('authorization')||''
  if(!raw.startsWith('Basic ')||raw.length>300)return null
@@ -16,8 +18,8 @@ async function check(req,users){
  return crypto.subtle.timingSafeEqual(enc.encode(digest),enc.encode(users[id]))?id:null
 }
 export default {async fetch(req,env){
- if(!env.RV_USERS)return json({message:'Accès non configurés.'},503)
- const users=JSON.parse(env.RV_USERS)
+ if(!userSecret(env))return json({message:'Accès non configurés.'},503)
+ const users=JSON.parse(userSecret(env))
  const id=await check(req,users)
  if(!id)return json({},401,{'WWW-Authenticate':'Basic realm="Route Vision"'})
  const url=new URL(req.url),p=url.pathname
@@ -64,7 +66,7 @@ export class Pilot extends DurableObject{
   const reports=await this.ctx.storage.list({prefix:'report:'})
   const out={count:0,total:0,yes:0,part:0,no:0,avg:0}
   for(const [key,r] of reports){
-   if(!Object.hasOwn(JSON.parse(this.env.RV_USERS),key.slice(7)))continue
+   if(!Object.hasOwn(JSON.parse(userSecret(this.env)),key.slice(7)))continue
    out.count++;for(const f of ['total','yes','part','no'])out[f]+=r[f]
    out.avg+=r.avg*r.total
   }
