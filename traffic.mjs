@@ -110,7 +110,7 @@ export class Traffic {
   const now=Date.now(),cfg=await this.db.get('rv:demand')
   const active=this.allowed&&cfg?.active===true
   const addition=active?(await this.db.get('rv:recent')||[]).filter(r=>r[2]>now):[]
-  const key=this.env.RV_MAPBOX_PUBLIC?.trim()
+  const key=(this.env.rv_mapbox_public||this.env.RV_MAPBOX_PUBLIC)?.trim()
   return {now,active,canStart:admin&&this.allowed,admin,extra:active,
    key:!active&&key?.startsWith('pk.')&&key!==this.env.MAPBOX_TOKEN?.trim()?key:'',
    rows:[],at:0,addon:addition.map(([id,v,until])=>[id,v,until-now])}

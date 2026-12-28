@@ -169,7 +169,18 @@ const clockText=t=>new Date(t).toLocaleTimeString('fr',{timeZone:'Africa/Lubumba
 const labelsForAxes=['Golf','Karavia','Bel-Air','Kasapa','Luano','Kenya']
 const fmtPc=(k,n)=>!k||!n?'0 %':k<n*.01?'< 1 %':k>=n?'100 %':Math.min(99,Math.floor(k*100/n))+' %'
 function roadLen(id){const [,x,y,X,Y]=allRoads.get(id>>1);return Math.hypot(x-X,y-Y)}
+let trialKey=''
+function useTrial(){
+ if(!network.admin||network.active)return
+ if(trialKey){trialKey='';network.key='';localRead=null;published.clear();checkedAt=0;applyNetwork(true);return}
+ const key=prompt('Colle ton jeton public Mapbox (pk.) pour cet onglet seulement. Ne saisis jamais une clé sk. ni un mot de passe. Pour l’effacer, recharge la page.')
+ if(!key)return
+ if(!/^pk[.][a-zA-Z0-9_.-]{20,}$/.test(key.trim()))return toast('Jeton public pk. attendu.')
+ trialKey=key.trim();network.key=trialKey;netError='';cityPanel()
+}
 function setNetwork(data,lag){
+ if(data.admin&&!data.active&&!data.key&&trialKey)data.key=trialKey
+
  const changed=!!network.active!==!!data.active||!!network.extra!==!!data.extra
  if(changed)manualContrib=false
  network=data;lastState=Date.now();netError=''
@@ -291,10 +302,11 @@ function cityPanel(){
  const s=axisSummary(),i=currentAxis,selName=i<0?'Six axes':labelsForAxes[i]
  const buttons=['Ensemble',...labelsForAxes].map((v,j)=>'<button aria-pressed="'+(j===i+1)+'" onclick="showAxis('+(j-1)+')">'+v+'</button>').join('')
  const error=netError||network.error
- const stat=error||(!checkedAt&&!validMap.size?(network.active?'Aucun niveau partagé depuis moins de 8 min.':network.key?'Touchez « Lire les axes » pour charger Mapbox.':'Choisissez un axe pour interroger Mapbox.'):(esc(fmtPc(s.covered,s.distance))+' de la distance renseignée'+(s.closed?' · Fermeture signalée':'')+(s.covered&&!s.hist[2]&&!s.hist[3]&&!s.hist[4]?' · Faible uniquement':'')))
+ const stat=error||(!network.key&&!network.active&&i<0&&network.admin?'Couche non chargée · essai dans cet onglet.':!checkedAt&&!validMap.size?(network.active?'Aucun niveau partagé depuis moins de 8 min.':network.key?'Touchez « Lire les axes » pour charger Mapbox.':'Choisissez un axe pour interroger Mapbox.'):(esc(fmtPc(s.covered,s.distance))+' de la distance renseignée'+(s.closed?' · Fermeture signalée':'')+(s.covered&&!s.hist[2]&&!s.hist[3]&&!s.hist[4]?' · Faible uniquement':'')))
  const origin=(online()&&i<0?'Mon trajet · ':'')+(network.active?'Recherches · 8 min max.':'Sur demande')+(checkedAt?' · Lu à '+clockText(checkedAt):'')+((localRead||network).missing?' · Partiel':'')
  let main=i>=0?'<button class="primary" onclick="viewDirections()">'+icon('route')+'Vérifier le trajet</button>':''
- if(i<0&&!network.active&&!network.key)main='<button class="primary" onclick="showAxis(0)">'+icon('route')+'Explorer Golf – Centre</button>'
+ if(i<0&&!network.active&&network.admin&&(!network.key||trialKey))main='<button class="primary" onclick="useTrial()">'+(trialKey?'Effacer le jeton':'Tester avec mon jeton')+'</button>'
+ else if(i<0&&!network.active&&!network.key)main='<button class="primary" onclick="showAxis(0)">'+icon('route')+'Explorer Golf – Centre</button>'
  const button=network.active?'<button class="primary" onclick="readFlow(true)">Relire le serveur</button>':network.key?'<button class="primary" onclick="loadLocalTiles()" '+(roadBusy?'disabled':'')+'>'+(roadBusy?'Lecture…':'Lire les axes')+'</button>':''
  $('panel').innerHTML='<section class="cityPanel"><div class="between"><h1>Grands axes</h1><div class="row"><button class="sourceLink" onclick="cityHelp()">Sources</button>'+btn('close','home()','Quitter le trafic')+'</div></div><div class="axisList">'+buttons+'</div>'+(i<0?'':'<button class="switchDir" onclick="outward=1-outward;showAxis(currentAxis)">'+icon('swap')+(outward?'Centre → '+selName:selName+' → Centre')+'</button>')+'<div class="cityNote" role="status">'+(error?esc(error):stat)+'</div><div class="cityStatus">'+origin+' · Gris = inconnu</div><div class="axisActions">'+main+button+'</div></section>'
  $('legend').style.bottom=small()?($('panel').offsetHeight+34)+'px':''
@@ -307,7 +319,7 @@ function cityHelp(){
  const totals=(localRead||d).hist||[]
  const message=totals.length?'<p>Avant filtrage sur les axes, Mapbox a renvoyé '+totals[1]+' lignes de niveau faible, '+totals[2]+' ralenties, '+totals[3]+' saturées, '+totals[4]+' très saturées et '+totals[5]+' fermées.</p>':''
  const admin=d.canStart?'<h3>Administration</h3><p>Aucune interrogation automatique de Mapbox. Les utilisateurs choisissent de partager les niveaux issus de leurs recherches.</p>'+action(d.active?'Arrêter la diffusion':'Activer le partage',d.active?"service(\'stop\')":"service(\'start\')",'live','primary'):''
- modal('Origine des couleurs','<p>Mapbox Traffic · '+(d.active?'Niveaux issus de recherches récentes.':'Lecture à la demande.')+' '+(checkedAt?'Consulté à '+clockText(checkedAt)+' à Lubumbashi. ':'')+'L’heure du relevé sur la route reste inconnue. Les couleurs restent au maximum huit minutes.</p><h3>'+ (currentAxis<0?'Six axes · deux sens':labelsForAxes[currentAxis]+' · sens choisi')+'</h3><div class="gradeList">'+nums+'</div>'+message+'<p>Nombre de petits tronçons par sens. '+(d.active?'':raw+' lignes brutes reçues lors de la lecture de la couche.')+' Seuls les tracés suffisamment proches et orientés dans le même sens sont retenus. Le gris reste inconnu. Le violet signale une fermeture.</p><p>Le vert correspond au niveau « low » de Mapbox. Il ne garantit pas une route dégagée. Les deux sens peuvent se superposer en vue générale. Zoomez ou choisissez un sens.</p>'+(d.extra?'<p>La carte inclut les niveaux Mapbox reconnus sur des axes publics lors des recherches. Aucun suivi des véhicules.</p>':'')+(!d.active&&!d.key?'<p>Les trajets sont disponibles à la demande. Pour la couche de ville, l’administrateur peut configurer un jeton public distinct.</p>':'')+admin+action('Revenir à la carte','closeModal()','map','soft full'),'live')
+ modal('Origine des couleurs','<p>Mapbox Traffic · '+(d.active?'Niveaux issus de recherches récentes.':'Lecture à la demande.')+' '+(checkedAt?'Consulté à '+clockText(checkedAt)+' à Lubumbashi. ':'')+'L’heure du relevé sur la route reste inconnue. Les couleurs restent au maximum huit minutes.</p><h3>'+ (currentAxis<0?'Six axes · deux sens':labelsForAxes[currentAxis]+' · sens choisi')+'</h3><div class="gradeList">'+nums+'</div>'+message+'<p>Nombre de petits tronçons par sens. '+(d.active?'':(localRead?raw+' lignes brutes reçues.':'Couche non chargée.'))+' Seuls les tracés suffisamment proches et orientés dans le même sens sont retenus. Le gris reste inconnu. Le violet signale une fermeture.</p><p>Le vert correspond au niveau « low » de Mapbox. Il ne garantit pas une route dégagée. Les deux sens peuvent se superposer en vue générale. Zoomez ou choisissez un sens.</p>'+(d.extra?'<p>La carte inclut les niveaux Mapbox reconnus sur des axes publics lors des recherches. Aucun suivi des véhicules.</p>':'')+(!d.active&&!d.key?'<p>Les trajets sont disponibles à la demande. Pour la couche de ville, l’administrateur peut configurer un jeton public distinct.</p>':'')+admin+action('Revenir à la carte','closeModal()','map','soft full'),'live')
 }
 function paintCity(X,Y,drawPath){
  if(!settings.traffic||!cityOn&&!validMap.size)return
