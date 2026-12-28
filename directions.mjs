@@ -9,8 +9,18 @@ function compact(r){
  const line=r?.geometry?.coordinates,leg=r?.legs?.[0]
  if(!Array.isArray(line)||line.length<2||line.length>16000||!positive(r.distance)||!positive(r.duration)||!leg)return null
  if(!line.every(p=>valid(p)&&Math.abs(p[0]-27.48)<0.4&&Math.abs(p[1]+11.66)<0.4))return null
- const traffic=leg.annotation?.congestion
- const levelsByEdge=line.slice(1).map((_,i)=>traffic?.length===line.length-1?levels.get(traffic[i])||0:0)
+ const traffic=leg.annotation?.congestion,numeric=leg.annotation?.congestion_numeric
+ const aligned=x=>Array.isArray(x)&&x.length===line.length-1
+ let usedNumeric=false
+ const levelsByEdge=line.slice(1).map((_,i)=>{
+  const level=aligned(traffic)&&levels.get(traffic[i])
+  if(level)return level
+  const v=aligned(numeric)?numeric[i]:null
+  if(!Number.isFinite(v)||v<0||v>100)return 0
+  usedNumeric=true
+  return v<40?1:v<60?2:v<80?3:4
+ })
+ const status=levelsByEdge.some(Boolean)?'ok':(aligned(traffic)||aligned(numeric))?'unknown':(traffic?.length||numeric?.length)?'mismatch':'absent'
  const streets=[]
  for(const s of leg.steps||[]){
   if(!positive(s.distance))continue
@@ -18,7 +28,7 @@ function compact(r){
   if(streets.at(-1)?.name===name)streets.at(-1).distance+=s.distance
   else streets.push({name,distance:s.distance})
  }
- return {line,levels:levelsByEdge,streets,summary:String(leg.summary||'').slice(0,180),distance:r.distance,duration:r.duration}
+ return {line,status,usedNumeric,levels:levelsByEdge,streets,summary:String(leg.summary||'').slice(0,180),distance:r.distance,duration:r.duration}
 }
 export async function directions(hub,id,data,send=fetch){
  const points=data?.points
@@ -43,7 +53,7 @@ export async function directions(hub,id,data,send=fetch){
  if(!ok)return fail(429,'Plafond quotidien du pilote atteint. Le calcul local reste disponible.')
  const path=points.map(p=>p.map(n=>n.toFixed(6)).join(',')).join(';')
  const url=new URL('https://api.mapbox.com/directions/v5/mapbox/driving-traffic/'+path)
- url.search=new URLSearchParams({geometries:'geojson',overview:'full',alternatives:'true',annotations:'congestion',steps:'true',language:'fr',radiuses:'250;250',access_token:token}).toString()
+ url.search=new URLSearchParams({geometries:'geojson',overview:'full',alternatives:'true',annotations:'congestion,congestion_numeric',steps:'true',language:'fr',radiuses:'250;250',access_token:token}).toString()
  try{
   const res=await send(url.toString(),{redirect:'manual',signal:AbortSignal.timeout(8500),cache:'no-store'})
   if([401,403].includes(res.status))return fail(503,'Mapbox refuse le jeton. Vérifiez MAPBOX_TOKEN et ses autorisations.')
