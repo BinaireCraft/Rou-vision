@@ -37,6 +37,13 @@ a.mb{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http:/
 .gradeList .between{padding:6px 0;border-bottom:1px solid #e0e9ed}.cityMode .legend{font-size:11px}.time{white-space:nowrap}.route .cut{display:block;text-align:left}
 .agreement{font-size:11px;display:flex;align-items:center;gap:5px;margin:6px 0;color:#2b4a5c}
 @media(max-width:380px){.axisList button{padding:7px 8px;font-size:11.5px}.cityPanel{padding:10px 12px}.cityPanel h1{font-size:19px}.cityStatus{font-size:11px}.cityMode .legend{gap:6px}}
+</style><style>
+.trafficReport{padding:12px 15px 6px;background:#f1f7f8;border-radius:16px;margin:14px 0}
+.trafficReport h3{font-size:15px;margin:0 0 6px}
+.trafficReport .between{font-size:13px;border-color:#d8e4e7}
+#body .trafficReport p{font-size:13px;line-height:1.5}
+.trafficReport .link{min-height:39px;margin:0 0 5px;background:white}
+.label.closedLabel{background:#f3e6ff;color:#662b90}
 </style></head>
 <body><div id="geo" role="dialog" aria-modal="true" aria-labelledby="geoH" style="position:fixed;inset:0;z-index:10000;background:#091829;color:white;overflow:auto;padding:clamp(20px,5vh,50px) 22px"><div style="max-width:420px;margin:2vh auto"><strong style="font-size:26px">Route <span style="color:#38edb2">Vision</span></strong><div style="margin:24px 0 18px;background:#133546;color:#38edb2;border-radius:20px;width:72px;height:72px;padding:18px"><svg viewBox="0 0 32 32" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="4"/><path d="M16 0v7m0 18v7M0 16h7m18 0h7"/></svg></div><h1 id="geoH" style="color:white;font-size:28px">Votre point de départ</h1><p style="color:#c7d8eb;margin:16px 0">Utilisez votre position ou choisissez un lieu à Lubumbashi. Le calcul en ligne transmet le départ et la destination à Mapbox via Route Vision. Le calcul local reste sur votre appareil.</p><p id="geoText" role="status" style="color:white;margin:16px 0">Vérification en cours…</p><button class="primary" id="geoBtn" hidden onclick="requestLocation()">Activer ma localisation</button><button id="manualBtn" hidden onclick="manualStart()" style="width:100%;min-height:49px;margin-top:12px;padding:12px;border:1px solid #427c83;background:#102e3c;color:#b4ffed;font-size:15px;font-weight:750;border-radius:14px">Choisir mon départ sans GPS</button><p style="color:#adc5d6;margin-top:16px;font-size:13px">Aucune vitesse personnelle n’est collectée. Consultez la carte à l’arrêt ou comme passager.</p></div></div><noscript style="position:fixed;inset:0;padding:30px;z-index:900;background:#0d192b;color:white">Route Vision nécessite JavaScript. Téléchargez le fichier et ouvrez-le dans Chrome, Firefox ou Safari.</noscript><header><button class="logo" onclick="home()" aria-label="Route Vision, accueil"><svg viewBox="0 0 42 42"><path fill="#38edb2" d="M2 36 15 7Q16 4 20 4H34Q42 4 39 12L35 21Q33 25 27 26L34 38H23L16 24L11 36Z"/><path fill="#0b1829" d="m16 24 6-13h8q2 0 1 2l-2 5q-.6 1-2 1h-7Z"/><path d="m6 10 5-6H3L0 10" fill="#38edb2"/></svg><span>Route <b>Vision</b></span></button><nav id="nav"></nav><div class="city" id="city"></div></header>
 <main id="world"><canvas id="map" aria-label="Carte de Lubumbashi. Faites glisser pour explorer."></canvas><div id="float"></div><a href="https://mapbox.com/" aria-label="Mapbox" class="mb" target="_blank" rel="noopener"></a><div id="credit">© <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://apps.mapbox.com/feedback/" target="_blank" rel="noopener">Améliorer</a></div>
@@ -50,7 +57,7 @@ const $=id=>document.getElementById(id),icons={
 live:'<path d="M4 18V9m5 9V4m5 14v-6m5 6V7" stroke-width="3"/>',map:'<path d="m2 5 6-3 8 3 6-3v17l-6 3-8-3-6 3zM8 2v17m8-14v17"/>',star:'<path d="m12 2 3 6.5 7 .9-5 5 1.2 7-6.2-3.5-6.2 3.5 1.2-7-5-5 7-.9z"/>',chart:'<path d="M3 3v18h18M8 16v-5m5 5V6m5 10V9"/>',pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',help:'<path d="M9 9a3 3 0 1 1 4 2.83q-1 .3-1 2.17M12 18v-.5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 12v4m0-8v.2"/>',layer:'<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',gps:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',fit:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',swap:'<path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/>',route:'<circle cx="5" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 6h10a3 3 0 0 1 0 6H6a3 3 0 0 0 0 6h10"/>',set:'<path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/>',next:'<path d="m9 6 6 6-6 6"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',warning:'<path d="M10.2 4.8q1.8-3.5 3.6 0l8 14Q23 21 20 21H4q-3 0-1.8-2.2zM12 9v5m0 3v.2"/>',dragon:'<path stroke="none" fill="currentColor" fill-rule="evenodd" d="M2 1l6 5 1-4 3 4 3-4 1 4 6-5-2 8 3 1-5 5 1 4-4 3H9l-4-3 1-4-5-5 3-1zM5 9l3 4 3 .4-1-2.3zm14 0-5 2.1-1 2.3 3-.4zM8 17l1 2h2l-1-2zm8 0h-2l-1 2h2z"/>',flag:'<path d="M5 22V4c6-5 8 5 15 0v11c-7 5-9-5-15 0"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',check:'<path d="m4 12 5 5 11-11"/>',loc:'<path d="M3 11 21 3l-8 18-2-8z"/>',chev:'<path d="m5 9 7 7 7-7"/>',trash:'<path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15m-8 4v6m4 0v-6"/>',up:'<path d="m5 15 7-7 7 7"/>'
 };
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>',esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),btn=(k,act,name,cl='ic')=>'<button class="'+cl+'" aria-label="'+name+'" title="'+name+'" onclick="'+act+'">'+icon(k)+'</button>';
-const canvas=$('map'),c=canvas.getContext('2d'),world=$('world'),small=()=>innerWidth<=780,colors=['#53677d','#29e8a0','#ffab33','#ff485e','#ab204e'],palette=['Sans donnée','Faible','Ralenti','Saturé','Dragon'];
+const canvas=$('map'),c=canvas.getContext('2d'),world=$('world'),small=()=>innerWidth<=780,colors=['#53677d','#29e8a0','#ffab33','#ff485e','#ab204e','#c08bff'],palette=['Sans donnée','Faible','Ralenti','Saturé','Dragon'];
 const preset=[['Golf',-3660,-1303],['Centre-ville',266,452],['Gare de Lubumbashi',912,451],['Route de Kasenga',3144,-125],['Marché de la Kenya',111,4295],['Université de Lubumbashi',-15,-5998],['Stade TP Mazembe',1016,1945],['Hôpital Jason Sendwe',898,1355],['Aéroport de Luano',7322,-8301],['Hotel Karavia',-2689,-837],['Katuba',-1580,5850],['Kampemba',2620,-120],['Ruashi',6146,-2102],['Kasapa',-2920,-9510],['Karavia',-6686,365],['Bel-Air',3072,-724]];
 let timer,loaded=false,P,R,N,L,A,T,adj,segments=[],locs=[],settings={traffic:true,labels:true,surface:false,paved:false,avoid:false},gps=null,ends=preset.slice(0,2),routes=[],sel=0,pick=-1,short=false,W,H,z,cx,cy,frame=0,chosen=null;
 const keyPrefix='rv4:'+location.pathname.replace(/index\.html$/,'')+':';
@@ -172,17 +179,19 @@ function roadLen(id){const [,x,y,X,Y]=allRoads.get(id>>1);return Math.hypot(x-X,
 let trialKey=''
 function useTrial(){
  if(network.active)return
- if(trialKey){trialKey='';network.key='';localRead=null;published.clear();checkedAt=0;applyNetwork(true);return}
+ if(trialKey){trialKey='';network.key='';clearTrafficSource();applyNetwork(true);return}
  const key=prompt('Colle ton jeton public Mapbox (pk.) pour cet onglet seulement. Ne saisis jamais une clé sk. ni un mot de passe. Pour l’effacer, recharge la page.')
  if(!key)return
  if(!/^pk[.][a-zA-Z0-9_.-]{20,}$/.test(key.trim()))return toast('Jeton public pk. attendu.')
- trialKey=key.trim();network.key=trialKey;netError='';cityPanel()
+ trialKey=key.trim();network.key=trialKey;netError='';if(cityOn)cityPanel()
 }
 function setNetwork(data,lag){
  if(!data.active&&trialKey)data.key=trialKey
 
  const changed=!!network.active!==!!data.active||!!network.extra!==!!data.extra
  if(changed)manualContrib=false
+ const newSource=network.key!==data.key||!!network.active!==!!data.active
+ if(newSource)clearTrafficSource()
  network=data;lastState=Date.now();netError=''
  const now=Date.now()
  if(data.active){
@@ -196,6 +205,7 @@ function setNetwork(data,lag){
  }else if(!localRead)published.clear()
  checkedAt=data.active?data.at:localRead?.at||0
  applyNetwork(true,changed)
+ if(newSource&&online()&&!cityOn&&data.key&&!busy)readRouteTraffic()
 }
 function applyNetwork(force=false,changed=false){
  const now=Date.now()
@@ -207,7 +217,7 @@ function applyNetwork(force=false,changed=false){
  if(online())refreshObservations(routes)
  if(cityOn)cityPanel()
  else if(online()||changed&&!routes.length)panel()
- if(online()&&!$('mask').hidden&&$('title').textContent==='Détails du trajet')details()
+ if(online()&&!$('mask').hidden&&$('title').textContent==='Détails du trajet'){const top=$('dialog').scrollTop;details();$('dialog').scrollTop=top}
  render()
 }
 async function readFlow(force=false){
@@ -231,29 +241,187 @@ async function service(op){
  }catch(e){toast(e.notice||'Commande non exécutée.')}
  finally{waiting=false}
 }
+// Partage uniquement les lectures en cours dans cet onglet. Le navigateur
+// gère son cache HTTP. Les horodatages ne contiennent ni jeton ni géométrie.
+const pendingTiles=new Map(),tileTimes=new Map()
+let sourceGeneration=0,routeJob=0,tileMessage='',routeState=null
+function clearTrafficSource(){
+ sourceGeneration++;routeJob++;pendingTiles.clear();tileTimes.clear()
+ localRead=null;published.clear();checkedAt=0;tileMessage=''
+ dropRouteOverlay()
+}
+function dropRouteOverlay(){
+ routeJob++;routeState=null
+ for(const r of routes){delete r.overlay}
+}
+function tileRequest(key,x,y,force){
+ const id=x+'/'+y,gen=sourceGeneration
+ if(pendingTiles.has(id))return pendingTiles.get(id)
+ const stamp=tileTimes.get(id),reuse=!force&&stamp&&Date.now()-stamp<TTL-15000
+ const task=(async()=>{
+  const r=await fetch('https://api.mapbox.com/v4/mapbox.mapbox-traffic-v1/12/'+id+'.mvt?access_token='+encodeURIComponent(key),{
+   credentials:'omit',redirect:'error',cache:reuse?'default':'no-cache',signal:AbortSignal.timeout(8000)})
+  if([401,403,429].includes(r.status))throw Error('Mapbox '+r.status)
+  const parts=await readTile(r,x,y)
+  const at=reuse?stamp:Date.now()
+  if(gen===sourceGeneration)tileTimes.set(id,at)
+  return {parts,at}
+ })().finally(()=>{if(pendingTiles.get(id)===task)pendingTiles.delete(id)})
+ pendingTiles.set(id,task)
+ return task
+}
+function trafficError(e){
+ if(e.message==='Mapbox 429')return 'Limite Mapbox atteinte. Réessayez plus tard.'
+ if(/^Mapbox (401|403)$/.test(e.message))return e.message+' · Vérifiez le jeton public et ses restrictions.'
+ return 'Lecture du trafic impossible. Réessayez.'
+}
+async function readZones(coords,key,force,valid){
+ const parts=[]
+ let at=Infinity,missed=0,error='',count=0
+ for(const [x,y] of coords){
+  if(!valid())return null
+  if(document.hidden){error='Lecture interrompue en arrière-plan.';break}
+  try{
+   const t=await tileRequest(key,x,y,force)
+   if(!valid())return null
+   if(Date.now()-t.at>=TTL){missed++;continue}
+   count++;at=Math.min(at,t.at)
+   for(const part of t.parts)parts.push(part)
+  }catch(e){
+   missed++
+   if(/^Mapbox (401|403|429)$/.test(e.message)){error=trafficError(e);break}
+  }
+ }
+ if(!valid())return null
+ if(missed&&!error)error=count?'Lecture partielle. Certaines zones sont indisponibles.':'Lecture du trafic impossible. Réessayez.'
+ return {parts,at,count,missing:coords.length-count,error}
+}
 async function loadLocalTiles(){
  if(roadBusy||!network.key||network.active)return
  if(localRead&&Date.now()-localRead.at<60000)return toast('Lecture récente. Patientez une minute.')
- roadBusy=true;netError='';cityPanel()
+ const gen=sourceGeneration
+ roadBusy=true;tileMessage='';netError='';cityPanel()
  try{
-  const key=network.key,parts=[]
-  let missed=0
-  for(const [x,y] of tiles){
-   if(!cityOn||network.active||document.hidden)return
-   try{
-    const r=await fetch('https://api.mapbox.com/v4/mapbox.mapbox-traffic-v1/12/'+x+'/'+y+'.mvt?access_token='+encodeURIComponent(key),{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)})
-    if([401,403,429].includes(r.status))throw Error('Mapbox '+r.status)
-    for(const part of await readTile(r,x,y))parts.push(part)
-   }catch(e){if(e.message.startsWith('Mapbox '))throw e;missed++}
-  }
-  if(network.active)return
-  if(missed===tiles.length)throw Error('Lecture impossible. Vérifiez la connexion et le jeton public.')
-  const rows=collect(parts,true)
-  checkedAt=Date.now();localRead={at:checkedAt,raw:parts.length,hist:histogram(parts),missing:missed}
+  const d=await readZones(tiles,network.key,true,()=>cityOn&&gen===sourceGeneration&&!network.active)
+  if(!d)return
+  tileMessage=d.error
+  if(!d.count)return
+  const rows=collect(d.parts,true)
+  checkedAt=d.at;localRead={at:d.at,raw:d.parts.length,hist:histogram(d.parts),missing:d.missing}
   published=new Map(rows.map(([id,v])=>[id,{v,end:checkedAt+TTL}]))
   applyNetwork(true)
- }catch(e){netError=e.message.startsWith('Mapbox ')?e.message+' · Vérifiez le jeton public ou le quota.':'Lecture impossible. Vérifiez la connexion et le jeton public.'}
+ }catch(e){tileMessage=trafficError(e)}
  finally{roadBusy=false;if(cityOn)cityPanel()}
+}
+// Les couleurs de trajet restent sur la géométrie Directions en cours.
+// Découper uniquement les portions inconnues pour traiter la couverture partielle.
+function routeGeometry(r){
+ const src=r.line.map(projectPoint),line=[src[0]],levels=[],lens=[]
+ for(let i=1;i<src.length;i++){
+  const [x,y]=src[i-1],dx=src[i][0]-x,dy=src[i][1]-y,d=Math.hypot(dx,dy)
+  const level=r.levels[i-1]||0,n=level?1:Math.max(1,Math.ceil(d/18))
+  if(levels.length+n>30000)throw Error('Géométrie trop longue')
+  for(let j=1;j<=n;j++){
+   line.push(j===n?src[i]:[x+dx*j/n,y+dy*j/n]);levels.push(level);lens.push(d/n)
+  }
+ }
+ return {line,lens,levels}
+}
+function zoneOf([x,y]){
+ const lat=(-11.66-y/110620)*Math.PI/180
+ return [Math.floor((27.48+x/108980+180)*4096/360),Math.floor((1-Math.asinh(Math.tan(lat))/Math.PI)*2048)]
+}
+function routeZones(list){
+ const unique=new Map()
+ for(const r of list)for(let i=0;i<r.provider.length;i++){
+  if(r.provider[i]||!r.lens[i])continue
+  for(const p of [r.line[i],r.line[i+1]]){
+   const t=zoneOf(p)
+   unique.set(t.join('/'),t)
+  }
+ }
+ return [...unique.values()]
+}
+// Index éphémère des seules cellules traversées par les variantes affichées.
+// On ne propage aucun niveau à une rue voisine ou à la chaussée opposée.
+function routeIndex(list,parts){
+ const cells=new Map(),cell=(x,y)=>Math.floor(x/40)*100000+Math.floor(y/40)
+ for(const r of list)for(let i=0;i<r.lens.length;i++){
+  if(r.provider[i])continue
+  const a=r.line[i],b=r.line[i+1]
+  for(const p of [a,b,[(a[0]+b[0])/2,(a[1]+b[1])/2]])cells.set(cell(...p),[])
+ }
+ let budget=300000
+ for(const [v,line] of parts)for(let j=1;j<line.length;j++){
+  const [x,y]=line[j-1],dx=line[j][0]-x,dy=line[j][1]-y,len=Math.hypot(dx,dy)
+  if(!Number.isFinite(len)||len<.5||len>2500)continue
+  const edge={v,x,y,ux:dx/len,uy:dy/len,len},n=Math.ceil(len/24)
+  let last
+  for(let k=0;k<=n;k++){
+   if(--budget<0)throw Error('Zone trop dense')
+   const base=cell(x+dx*k/n,y+dy*k/n)
+   if(last===base)continue
+   last=base
+   for(let u=-1;u<=1;u++)for(let w=-1;w<=1;w++){
+    const bucket=cells.get(base+u*100000+w)
+    if(bucket&&bucket.at(-1)!==edge)bucket.push(edge)
+   }
+  }
+ }
+ return (a,b,d)=>{
+  if(d<.5)return 0
+  const ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d
+  let level=0
+  for(const t of [.12,.5,.88]){
+   const x=a[0]+ux*d*t,y=a[1]+uy*d*t
+   let found=0,offset
+   for(const e of cells.get(cell(x,y))||[]){
+    if(ux*e.ux+uy*e.uy<.966)continue
+    const along=(x-e.x)*e.ux+(y-e.y)*e.uy
+    if(along<-.4||along>e.len+.4)continue
+    const off=(x-e.x)*e.uy-(y-e.y)*e.ux
+    if(Math.abs(off)>4)continue
+    if(found&&(found!==e.v||Math.abs(off-offset)>2.5))return 0
+    offset=off;found=e.v
+   }
+   if(!found||level&&found!==level)return 0
+   level=found
+  }
+  return level
+ }
+}
+function updateTrip(){
+ if(!online())return
+ const scroll=$('panel').scrollTop
+ refreshObservations(routes)
+ if(!cityOn){panel();$('panel').scrollTop=scroll}
+ if(!$('mask').hidden&&$('title').textContent==='Détails du trajet'){
+  const top=$('dialog').scrollTop;details();$('dialog').scrollTop=top
+ }
+ render()
+}
+async function readRouteTraffic(force=false){
+ if(!online()||routes[0].stale||!settings.traffic||!network.key||network.active||routeState?.loading)return
+ const list=routes,coords=routeZones(list)
+ if(!coords.length)return
+ for(const r of list)delete r.overlay
+ const job=++routeJob,valid=()=>job===routeJob&&routes===list&&!list[0].stale&&settings.traffic
+ routeState={loading:true,total:coords.length};updateTrip()
+ try{
+  const d=await readZones(coords,network.key,force,valid)
+  if(!d||!valid())return
+  if(d.count&&Date.now()-d.at>=TTL){routeState={expired:true};return}
+  const match=routeIndex(list,d.parts)
+  for(const r of list){
+   r.overlay=r.provider.map((v,i)=>v?0:match(r.line[i],r.line[i+1],r.lens[i]))
+  }
+  routeState={total:coords.length,raw:d.parts.length,at:d.count?d.at:0,count:d.count,error:d.error,read:Date.now()}
+ }catch(e){if(valid())routeState={error:trafficError(e)}}
+ finally{if(valid())updateTrip()}
+}
+function verifyTrip(){
+ if(!network.key&&!network.active){useTrial();if(!network.key)return}
+ readRouteTraffic(true)
 }
 function cityStart(){
  if(!loaded||!mapReady)return
@@ -301,7 +469,7 @@ function cityPanel(){
  if(!cityOn)return
  const s=axisSummary(),i=currentAxis,selName=i<0?'Six axes':labelsForAxes[i]
  const buttons=['Ensemble',...labelsForAxes].map((v,j)=>'<button aria-pressed="'+(j===i+1)+'" onclick="showAxis('+(j-1)+')">'+v+'</button>').join('')
- const error=netError||network.error
+ const error=tileMessage||netError||network.error
  const stat=error||(!network.key&&!network.active&&i<0?'Essai local · Utilisez votre jeton public pk.':!checkedAt&&!validMap.size?(network.active?'Aucun niveau partagé depuis moins de 8 min.':network.key?'Touchez « Lire les axes » pour charger Mapbox.':'Choisissez un axe pour interroger Mapbox.'):(esc(fmtPc(s.covered,s.distance))+' de la distance renseignée'+(s.closed?' · Fermeture signalée':'')+(s.covered&&!s.hist[2]&&!s.hist[3]&&!s.hist[4]?' · Faible uniquement':'')))
  const origin=(online()&&i<0?'Mon trajet · ':'')+(network.active?'Recherches · 8 min max.':'Sur demande')+(checkedAt?' · Lu à '+clockText(checkedAt):'')+((localRead||network).missing?' · Partiel':'')
  let main=i>=0?'<button class="primary" onclick="viewDirections()">'+icon('route')+'Vérifier le trajet</button>':''
@@ -341,10 +509,15 @@ function paintCity(X,Y,drawPath){
 }
 function cityTick(){
  if(!loaded)return
+ if(routeState?.at&&Date.now()-routeState.at>=TTL){
+  routeState={expired:true}
+  for(const r of routes)delete r.overlay
+  updateTrip()
+ }
  applyNetwork()
  if(network.active&&network.at&&network.now+Date.now()-lastState>=network.at+TTL&&checkedAt){checkedAt=0;network.hist=[];network.raw=0;if(cityOn)cityPanel()}
  if(online()&&!routes[0].stale&&Date.now()-routes[0].readAt>=TTL){
-  for(const r of routes)r.stale=true
+  dropRouteOverlay();for(const r of routes)r.stale=true
   applyNetwork(true)
  }
  if(!document.hidden&&mapReady&&(cityOn||network.active||netError))readFlow()
@@ -363,27 +536,73 @@ function coverage(r){
 function refreshObservations(list){
  for(const r of list){
   if(!r.provider)r.provider=r.levels.slice()
-  r.levels=r.stale?r.provider.map(()=>0):r.provider.slice()
-  r.added=0
-  if(r.stale||!settings.traffic||!validMap.size)continue
+  r.levels=r.provider.map(()=>0)
+  r.source=[0,0,0,0];r.added=0
+  const enabled=!r.stale&&settings.traffic
   for(let i=0;i<r.levels.length;i++){
-   if(r.provider[i])continue
-   const v=valueAlong(r.line[i],r.line[i+1],validMap)
-   if(v){r.levels[i]=v;r.added++}
+   let v=0,src=0
+   if(enabled){
+    if(r.provider[i]){v=r.provider[i];src=1}
+    else if(r.overlay?.[i]){v=r.overlay[i];src=2}
+    else if(validMap.size){
+     v=valueAlong(r.line[i],r.line[i+1],validMap)
+     if(v)src=3
+    }
+   }
+   r.source[src]+=r.lens[i]
+   if(src>1)r.added++
+   r.levels[i]=v
   }
  }
 }
+function tripNote(r){
+ if(r.stale)return 'Estimation ancienne · Actualisez dans Détails du trajet'
+ if(!settings.traffic)return 'Mapbox · Trafic masqué'
+ if(r.levels.includes(5))return 'Fermeture signalée · Vérifiez le trajet'
+ if(routeState?.loading)return 'Vérification du trafic sur les itinéraires…'
+ if(routeState?.expired)return 'Lecture expirée · Relire le trafic dans Détails'
+ if(routeState?.error)return 'Trafic incomplet · Voir les détails'
+ if(!network.key&&!network.active&&r.source[0])return 'Trafic complémentaire · Jeton requis dans Détails'
+ return 'Mapbox · '+clockText(r.at)+(r.levels.some(Boolean)?' · '+(r.source[0]?'Gris = trafic inconnu':'Trafic renseigné'):' · Trafic inconnu sur ce trajet')
+}
+function trafficDetails(r){
+ if(r.stale)return '<p>La lecture a expiré. Actualisez le trajet pour vérifier à nouveau le trafic.</p>'+action('Actualiser le trajet','closeModal();reset();calculate(true)','route')
+ if(!settings.traffic)return '<p>Le trafic est masqué. Activez le fond de trafic pour vérifier le trajet.</p>'+action('Options de la carte','layers()','set','link full')
+ const s=routeState,total=r.source.reduce((a,b)=>a+b,0)
+ const rows=['Sans information','Mapbox Directions','Mapbox Traffic · trajet','Grands axes'].map((name,i)=>{
+  const m=r.source[i]
+  return '<div class="between"><span>'+name+'</span><b>'+esc(fmtPc(m,total))+'</b></div>'
+ })
+ let note='',btn=''
+ if(s?.loading)note='Vérification du trafic en cours…'
+ else if(!r.provider.includes(0))note='Directions renseigne tout ce trajet.'
+ else if(s?.expired)note='La couche de trafic a expiré. Les portions sans autre source sont grises.'
+ else if(s){
+  if(s.count){
+   note='Lecture à '+clockText(s.read)+' · '+s.count+' zone'+(s.count>1?'s':'')+' sur '+s.total+' pour les variantes. '
+   if(s.read-s.at>60000)note+='Zones déjà consultées à partir de '+clockText(s.at)+'. '
+   if(!s.raw)note+='Aucune ligne de trafic exploitable dans les zones lues.'
+   else note+=s.raw+' ligne'+(s.raw>1?'s exploitables':' exploitable')+' avant filtrage. '+(r.source[2]?'Le trafic complète '+km(r.source[2])+' dans ce sens.':'Aucune correspondance fiable sur les portions manquantes.')
+  }
+  if(s.error)note+=' '+s.error
+ }else if(network.active)note='Le mode partagé est actif. La lecture individuelle par jeton est désactivée.'
+ else if(!network.key)note='Ajoutez un jeton public Mapbox (pk.) dans cet onglet pour vérifier les autres rues.'
+ if(!s?.loading&&!network.active&&r.provider.includes(0)){
+  btn=action(!network.key?'Ajouter mon jeton':s?.count?'Relire le trafic':'Vérifier le trafic','verifyTrip()','live','link full')
+ }
+ return '<div class="trafficReport"><h3>Sources du trafic</h3><div class="gradeList">'+[1,2,3,0].map(i=>rows[i]).join('')+'</div><p>'+esc(note)+'</p>'+btn+'</div>'
+}
 function mapReport(r){
- if(r.stale)return 'Lecture expirée. Actualisez le trajet.'
+ if(r.stale)return 'Estimation ancienne.'
  const message={absent:'Directions n’a transmis aucun niveau.',mismatch:'Niveaux mal alignés avec le tracé.',unknown:'Directions ne précise pas le niveau de congestion.',ok:'Directions fournit des niveaux de congestion.'}
  const delta=r.sec-r.typical
  const usual=r.typical?' Durée habituelle estimée à '+Math.max(1,Math.round(r.typical/60))+' min. Écart estimé '+(Math.abs(delta)<60?'inférieur à 1 min':(delta>0?'+':'−')+Math.round(Math.abs(delta)/60)+' min')+'.':''
- return (message[r.status]||'')+(r.added?' Le fond de trafic complète les portions reconnues dans ce sens, sans modifier le temps estimé.':'')+usual
+ return (message[r.status]||'')+(r.added?' Les couleurs complémentaires ne modifient pas la durée.':'')+usual
 }
 
 function nav(){$('nav').innerHTML=[['map','Carte','home()'],['live','Trafic','cityStart()'],['star','Favoris','favorites()'],['chart','Mes tests','journal()']].map(([k,t,f])=>'<button onclick="'+f+'" class="'+(k===mode?'on':'')+'">'+icon(k)+t+'</button>').join('')}
 nav();$('city').innerHTML=icon('pin')+'<span>Lubumbashi</span>'+btn('help','info()','Aide','about');$('close').innerHTML=icon('close');$('tools').innerHTML=btn('layer','layers()','Couches de carte','mapbtn')+btn('gps','locate(-1)','Ma position','mapbtn');$('zoom').innerHTML=btn('plus','zoom(1.45)','Agrandir','mapbtn')+btn('minus','zoom(.69)','Réduire','mapbtn')+btn('fit','fit()','Recentrer','mapbtn');$('cross').innerHTML=icon('pin');
-function legend(){$('sim').innerHTML='<span class="lights">'+colors.slice(1,4).map(a=>'<i style="background:'+a+'"></i>').join('')+'</span>'+(settings.traffic?(online()?(routes[sel].levels.some(Boolean)?'Trafic renseigné':'Trafic inconnu'):validMap.size?'Trafic des axes':'Grands axes'):settings.surface?'Revêtements':'Carte locale')+icon('info');$('legend').innerHTML=settings.traffic?[1,2,3,4].map(j=>'<span>'+(j===4?icon('dragon'):'<i class="dot" style="background:'+colors[j]+'"></i>')+palette[j]+'</span>').join(''):settings.surface?'<span style="color:#55d8ff">Asphalte</span><span style="color:#ffc070">Non revêtu</span><span>Autre / inconnu</span>':'Afficher le trafic';}
+function legend(){$('sim').innerHTML='<span class="lights">'+colors.slice(1,4).map(a=>'<i style="background:'+a+'"></i>').join('')+'</span>'+(settings.traffic?(online()?(routes[sel].levels.includes(5)?'Fermeture':routeState?.loading?'Lecture du trafic':routes[sel].levels.some(Boolean)?'Trafic renseigné':'Trafic inconnu'):validMap.size?'Trafic des axes':'Grands axes'):settings.surface?'Revêtements':'Carte locale')+icon('info');$('legend').innerHTML=settings.traffic?[1,2,3,4].map(j=>'<span>'+(j===4?icon('dragon'):'<i class="dot" style="background:'+colors[j]+'"></i>')+palette[j]+'</span>').join(''):settings.surface?'<span style="color:#55d8ff">Asphalte</span><span style="color:#ffc070">Non revêtu</span><span>Autre / inconnu</span>':'Afficher le trafic';}
 let mapReady=false,geoSeq=0,geoPermission=null,locSeq=0
 function lockLocation(text,button='Activer ma localisation'){
  mapReady=false
@@ -524,29 +743,29 @@ const online=()=>!!routes[0]?.line
 function onlinePanel(){
  const warning=problem?'<p class="routeError" role="alert">'+esc(problem)+'</p>':''
  const main=busy?'<button class="primary" disabled>Calcul en cours…</button>':action(problem?'Réessayer avec Mapbox':'Comparer les itinéraires','calculate()','route')
- return warning+(network.extra?'<label class="agreement"><input type="checkbox" '+(manualContrib?'checked':'')+' onchange="manualContrib=this.checked">Partager les niveaux sur les axes publics, 8 min max. Le tracé peut être deviné.</label>':'')+main+'<p class="via">Départ et arrivée transmis à Mapbox via Route Vision.</p><button class="localChoice" onclick="localChoice()">'+(busy?'Annuler':'Calculer sur cet appareil')+'</button>'
+ return warning+(network.extra?'<label class="agreement"><input type="checkbox" '+(manualContrib?'checked':'')+' onchange="manualContrib=this.checked">Partager les niveaux sur les axes publics, 8 min max. Le tracé peut être deviné.</label>':'')+main+'<p class="via">Départ et arrivée via Route Vision. Zones de trafic demandées directement à Mapbox si activées.</p><button class="localChoice" onclick="localChoice()">'+(busy?'Annuler':'Calculer sur cet appareil')+'</button>'
 }
 function localChoice(){requestId++;problem='';const cancel=busy;busy=false;panel();if(!cancel)calculateLocal()}
-async function calculate(){
+async function calculate(force=false){
  if(pick!==-1||busy)return
  if(!mapReady)return
- const id=++requestId,t=performance.now()
+ dropRouteOverlay();const id=++requestId,t=performance.now()
  const points=ends.map(e=>[27.48+e[1]/108980,-11.66-e[2]/110620])
  busy=true;problem='';short=false;panel()
  try{
   const result=await api('directions',{points,contribute:!!network.extra&&manualContrib})
   if(id!==requestId)return
   const choices=result.routes.map(r=>{
-   const line=r.line.map(projectPoint)
-   const lens=line.slice(1).map((p,i)=>Math.hypot(p[0]-line[i][0],p[1]-line[i][1]))
+   const {line,lens,levels}=routeGeometry(r)
    const names=r.summary?[r.summary]:r.streets.filter(s=>s.name!=='Voie locale').sort((a,b)=>b.distance-a.distance).map(s=>s.name)
-   return {line,lens,typical:r.typical,status:r.status,usedNumeric:r.usedNumeric,levels:r.levels,streets:r.streets,names,readAt:Date.now(),sec:r.duration,mins:Math.max(1,Math.round(r.duration/60)),d:r.distance,at:result.at}
+   return {line,lens,typical:r.typical,status:r.status,usedNumeric:r.usedNumeric,levels,streets:r.streets,names,readAt:Date.now(),sec:r.duration,mins:Math.max(1,Math.round(r.duration/60)),d:r.distance,at:result.at}
   })
   if(!choices.length)throw Error()
   if(result.sharingFailed)toast('Trajet disponible. Fond partagé inchangé.');manualContrib=false;if(network.active)readFlow(true);choices.sort((a,b)=>a.sec-b.sec);refreshObservations(choices)
   const offsets=choices.map(r=>Math.max(...ends.map((e,j)=>{const q=r.line.at(j?-1:0);return Math.hypot(q[0]-e[1],q[1]-e[2])})))
   if(Math.max(...offsets)>65)toast('Le trajet rejoint une rue à '+Math.round(Math.max(...offsets))+' m au maximum du point choisi.')
   routes=choices;sel=0;count.searches++;count.online=(count.online||0)+1;count.ms=Math.round(performance.now()-t);save('count',count)
+  readRouteTraffic(force)
  }catch(e){
   if(id!==requestId)return
   problem=e.notice||'Connexion interrompue. Vérifiez votre réseau et réessayez.'
@@ -558,7 +777,7 @@ function remoteDetails(r){
  const coverage=total?100*r.lens.reduce((acc,d,i)=>acc+(r.levels[i]?d:0),0)/total:0;const covered=coverage>0&&coverage<1?'&lt; 1':Math.floor(coverage+1e-6)
  const at=clockText(r.at)
  const roads=r.streets.map(s=>'<div class="between" style="margin:12px 0;gap:16px"><span style="min-width:0;overflow-wrap:anywhere">'+esc(s.name)+'</span><small style="white-space:nowrap">'+km(s.distance)+'</small></div>').join('')
- modal('Détails du trajet','<h3>'+esc(ends[0][0])+' vers '+esc(ends[1][0])+'</h3><p>'+km(r.d)+' · '+showTime(r)+' · Mapbox à '+at+'</p><p>Trafic renseigné sur '+covered+' % du tracé. '+mapReport(r)+' Mapbox peut utiliser des conditions habituelles si les mesures récentes manquent. Le gris indique une portion sans niveau renseigné.</p><p>Vert · faible ralentissement &nbsp; Orange · ralenti<br>Rouge · saturé &nbsp; Dragon · très forte congestion</p><p class="warn">Pas de guidage en direct. Suivez la signalisation et consultez le téléphone à l’arrêt.</p>'+action(active?'Voir l’essai en cours':'Chronométrer un essai',active?'journal()':'begin()','clock')+'<div class="row">'+action('Favori','favorite()','star','link full')+action('Actualiser','closeModal();reset();calculate()','route','link full')+'</div><div class="separate">'+roads+'</div>')
+ modal('Détails du trajet','<h3>'+esc(ends[0][0])+' vers '+esc(ends[1][0])+'</h3><p>'+km(r.d)+' · '+showTime(r)+' · Mapbox à '+at+'</p><p>'+(settings.traffic&&!r.stale?'Trafic renseigné sur '+covered+' % du tracé. ':'')+esc(mapReport(r))+'</p>'+trafficDetails(r)+(r.levels.includes(5)?'<p class="warn">Une fermeture est signalée en violet. Vérifiez une autre variante avant de partir.</p>':'')+'<p>Le gris indique une portion sans information. Le vert indique un faible ralentissement estimé. L’heure du relevé sur la route reste inconnue.</p><p class="warn">Pas de guidage en direct. Suivez la signalisation et consultez le téléphone à l’arrêt.</p>'+action(active?'Voir l’essai en cours':'Chronométrer un essai',active?'journal()':'begin()','clock')+'<div class="row">'+action('Favori','favorite()','star','link full')+action('Actualiser','closeModal();reset();calculate(true)','route','link full')+'</div><div class="separate">'+roads+'</div>')
 }
 
 function calculateLocal(){if(pick!==-1)return;
@@ -618,14 +837,14 @@ function draw(){
  flow.forEach((p,i)=>{if(i)drawPath(p,i>4?['#55d8ff','#ffbb60'][i-5]:colors[i],thick)});
  c.globalAlpha=1;
  function paint(j){
- let r=routes[j],path=new Path2D(),palette=Array.from({length:5},()=>new Path2D());
+ let r=routes[j],path=new Path2D(),palette=Array.from({length:6},()=>new Path2D());
  const pts=routePoints(r)
  pts.forEach((p,i)=>{path.lineTo(X(p[0]),Y(p[1]));if(i){let q=pts[i-1],l=r.line?r.levels[i-1]:congestion(segments[r.ks[i-1]],r.ids[i-1]);palette[l].moveTo(X(q[0]),Y(q[1]));palette[l].lineTo(X(p[0]),Y(p[1]))}})
  if(j!==sel){drawPath(path,'#0d1a2c',8);drawPath(path,'#8dabe5',5)}else{drawPath(path,'#fff',10);palette.forEach((p,i)=>drawPath(p,i?colors[i]:'#73869c',6.6))}
  }
  if(!cityOn){routes.forEach((_,j)=>{if(j!==sel)paint(j)});if(routes.length)paint(sel)}
  else if(online()&&currentAxis<0){
-  const r=routes[sel],pens=Array.from({length:5},()=>new Path2D())
+  const r=routes[sel],pens=Array.from({length:6},()=>new Path2D())
   for(let i=1;i<r.line.length;i++){
    const [x,y]=r.line[i-1],[u,v]=r.line[i],p=pens[r.levels[i-1]]
    p.moveTo(X(x),Y(y));p.lineTo(X(u),Y(v))
@@ -680,18 +899,18 @@ function panel(){if(cityOn)return cityPanel();if(!small())short=false;
  let fields='<div class="fields">'+ends.map((e,i)=>'<button class="field" onclick="search('+i+')">'+(i?icon('pin'):'<i></i>')+'<small>'+(i?'Destination':'Départ')+'</small><span>'+esc(e[0])+'</span></button>').join('')+btn('swap','swap()','Inverser les lieux','swap')+'</div>';
  if(!routes.length){
  $('panel').innerHTML='<section>'+head+fields+onlinePanel()+action('Choisir sur la carte','startPick(1)','map','link full desktop')+'</section>'+'<section><h2>Mesures à Lubumbashi</h2><p id="quality">Ouvrez Trafic pour explorer six axes. Une rue grise reste sans information.</p></section>'+(active?'<section>'+row('clock','Essai en cours','Reprendre le chronomètre','journal()')+'</section>':'');if(small())$('legend').style.bottom=($('panel').offsetHeight+30)+'px';return}
- const sharedMinute=routes.some((r,i)=>routes.some((t,j)=>i!==j&&t.mins===r.mins))
+ 
  let cards=routes.map((r,i)=>{
  let bars=r.line?r.lens.map((d,j)=>'<span style="flex:'+d+';background:'+colors[r.levels[j]]+'"></span>').join(''):r.ks.map((k,j)=>{let s=segments[k];return '<span style="flex:'+s[2]+';background:'+colors[congestion(s,r.ids[j])]+'"></span>'}).join('');
- return '<button class="route '+(sel===i?'selected':'')+'" onclick="selectRoute('+i+')"><span class="between"><b>'+showTime(r)+'</b>'+(routes.length>1&&routes.every(t=>t===r||Math.round(t.sec)>Math.round(r.sec))?'<span class="label">Le plus rapide</span>':'')+'<span>'+km(r.d)+'</span></span><span class="bar">'+bars+'</span><span class="cut">'+(r.line?esc(coverage(r))+' renseigné · ':'')+'Via '+esc(r.names.find(name=>!routes.slice(0,i).some(t=>t.names[0]===name))||r.names[0]||'les voies locales')+'</span></button>'
+ return '<button class="route '+(sel===i?'selected':'')+'" onclick="selectRoute('+i+')"><span class="between"><b>'+showTime(r)+'</b>'+(r.levels?.includes(5)?'<span class="label closedLabel">Fermeture</span>':routes.length>1&&routes.every(t=>t===r||Math.round(t.sec)>Math.round(r.sec))?'<span class="label">Le plus rapide</span>':'')+'<span>'+km(r.d)+'</span></span><span class="bar">'+bars+'</span><span class="cut">'+(r.line&&settings.traffic?esc(coverage(r))+' renseigné · ':'')+'Via '+esc(r.names.find(name=>!routes.slice(0,i).some(t=>t.names[0]===name))||r.names[0]||'les voies locales')+'</span></button>'
  }).join('');
- $('panel').innerHTML='<section>'+head+'<p class="sub cut" style="margin-top:8px">'+esc(ends[0][0])+' vers '+esc(ends[1][0])+'</p>'+cards+'<div class="row" style="margin-top:12px">'+btn('star','favorite()','Enregistrer le trajet')+action('Détails du trajet','details()','route')+'</div><p class="notice" style="margin-top:9px">'+(online()?routes[sel].stale?'Estimation ancienne · Actualisez dans Détails du trajet':'Mapbox · '+clockText(routes[0].at)+(routes[sel].levels.some(Boolean)?' · Gris = trafic inconnu':' · Trafic inconnu sur ce trajet'):'Calcul local · Durées estimées')+'</p></section>';
+ $('panel').innerHTML='<section>'+head+'<p class="sub cut" style="margin-top:8px">'+esc(ends[0][0])+' vers '+esc(ends[1][0])+'</p>'+cards+'<div class="row" style="margin-top:12px">'+btn('star','favorite()','Enregistrer le trajet')+action('Détails du trajet','details()','route')+'</div><p class="notice" role="status" style="margin-top:9px">'+(online()?esc(tripNote(routes[sel])):'Calcul local · Durées estimées')+'</p></section>';
  $('panel').scrollTop=0
 }
 function selectRoute(j){sel=j;panel();render()}
 function collapse(){short=!short;panel();fit()}
-function reset(){if(cityOn)cityStop();requestId++;busy=false;problem='';routes=[];sel=0;short=false;panel();fit()}
-function home(){if(!loaded)return;if(cityOn){cityStop();closeModal();panel();fit();return}closeModal();cancelPick();reset()}
+function reset(){dropRouteOverlay();if(cityOn)cityStop();requestId++;busy=false;problem='';routes=[];sel=0;short=false;panel();fit()}
+function home(){if(!loaded)return;if(cityOn){cityStop();closeModal();panel();fit();if(online()&&!routeState)readRouteTraffic();return}closeModal();cancelPick();reset()}
 function swap(){ends.reverse();reset()}
 function km(d){if(d<150)return Math.max(1,Math.round(d))+' m';return (d/1000).toFixed(1).replace('.',',')+' km'}
 function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'-]/g,' ')}
@@ -781,13 +1000,17 @@ async function api(path,data){
 function details(){
  if(online())return remoteDetails(routes[sel])
  let r=routes[sel],groups=[];for(let [j,k] of r.ks.entries()){let s=segments[k],name=N[R[s[4]][1]]||'Voie locale',g=groups[groups.length-1],l=congestion(s,r.ids[j]);if(!g||g.n!==name||g.l!==l)groups.push(g={n:name,l,d:0,t:0});g.d+=s[2];g.t+=edgeTime(s,r.ids[j])}
- modal('Détails du trajet','<h3>'+esc(ends[0][0])+' vers '+esc(ends[1][0])+'</h3><p>'+km(r.d)+' · '+r.mins+' min · '+(settings.traffic?Math.round(100*r.ks.reduce((a,k,j)=>a+(congestion(segments[k],r.ids[j])?segments[k][2]:0),0)/r.d)+' % de la distance mesurée':'Hors trafic')+'</p><p class="warn">Essai à l’arrêt ou avec un passager. Les tracés sont indicatifs. Suivez la signalisation sur place.</p>'+action(active?'Voir l’essai en cours':'Chronométrer un essai',active?'journal()':'begin()','clock')+'<div class="row">'+action('Favori','favorite()','star','link full')+action('Options','layers()','set','link full')+'</div>'+'<div class="separate">'+groups.map(g=>'<div class="row" style="margin:13px 0"><i class="dot" style="background:'+colors[g.l]+'"></i><span style="flex:1;font-size:14px">'+esc(g.n)+'<br><small>'+km(g.d)+' · '+(settings.traffic?palette[g.l]:'Hors trafic')+'</small></span><small>'+Math.floor(g.t/60)+' min '+Math.max(g.t<1?1:0,Math.floor(g.t%60))+' s</small></div>').join('')+'</div>')
+ modal('Détails du trajet','<h3>'+esc(ends[0][0])+' vers '+esc(ends[1][0])+'</h3><p>'+km(r.d)+' · '+r.mins+' min · '+(settings.traffic?Math.round(100*r.ks.reduce((a,k,j)=>a+(congestion(segments[k],r.ids[j])?segments[k][2]:0),0)/r.d)+' % de la distance renseignée':'Hors trafic')+'</p><p class="warn">Essai à l’arrêt ou avec un passager. Les tracés sont indicatifs. Suivez la signalisation sur place.</p>'+action(active?'Voir l’essai en cours':'Chronométrer un essai',active?'journal()':'begin()','clock')+'<div class="row">'+action('Favori','favorite()','star','link full')+action('Options','layers()','set','link full')+'</div>'+'<div class="separate">'+groups.map(g=>'<div class="row" style="margin:13px 0"><i class="dot" style="background:'+colors[g.l]+'"></i><span style="flex:1;font-size:14px">'+esc(g.n)+'<br><small>'+km(g.d)+' · '+(settings.traffic?palette[g.l]:'Hors trafic')+'</small></span><small>'+Math.floor(g.t/60)+' min '+Math.max(g.t<1?1:0,Math.floor(g.t%60))+' s</small></div>').join('')+'</div>')
 }
 function layers(){
- let choices=[['traffic','Fond de trafic Mapbox','Afficher les axes récents derrière le trajet.'],['surface','Revêtement','Asphalte, non revêtu ou inconnu selon la carte.'],['labels','Noms sur la carte','Quartiers, rues et points de repère.'],['paved','Privilégier l’asphalte','Si le revêtement est renseigné.'],['avoid','Éviter les zones rouges','Réduire le passage par les zones saturées.']];
+ let choices=[['traffic','Fond de trafic Mapbox','Vérifier les trajets en ligne et afficher les axes récents.'],['surface','Revêtement','Asphalte, non revêtu ou inconnu selon la carte.'],['labels','Noms sur la carte','Quartiers, rues et points de repère.'],['paved','Privilégier l’asphalte','Si le revêtement est renseigné.'],['avoid','Éviter les zones rouges','Réduire le passage par les zones saturées.']];
  modal('Carte et itinéraires',choices.map(([k,t,s])=>'<button class="rowbtn" role="switch" aria-checked="'+settings[k]+'" onclick="toggleSetting(\''+k+'\')"><span>'+t+'<small>'+s+'</small></span><i class="toggle '+(settings[k]?'yes':'')+'"></i></button>').join('')+'<p>Les préférences de revêtement et d’évitement concernent le calcul local. Une couleur sur le trajet concerne son propre sens de circulation. Le gris signale une absence de données.</p>'+action('Appliquer','closeModal()','check'))
 }
-function toggleSetting(k){settings[k]=!settings[k];if(k==='surface'&&settings.surface)settings.traffic=false;if(k==='traffic'&&settings.traffic)settings.surface=false;if(online()){refreshObservations(routes);panel();render();return layers()}let was=routes.length;let old=sel;reset();if(was){calculateLocal();if(routes.length)selectRoute(Math.min(old,routes.length-1))}layers()}
+function toggleSetting(k){const wasTraffic=settings.traffic;settings[k]=!settings[k];if(k==='surface'&&settings.surface)settings.traffic=false;if(k==='traffic'&&settings.traffic)settings.surface=false;if(online()){
+ if(!settings.traffic)dropRouteOverlay()
+ refreshObservations(routes);panel();render()
+ if(!wasTraffic&&settings.traffic)readRouteTraffic()
+ return layers()}let was=routes.length;let old=sel;reset();if(was){calculateLocal();if(routes.length)selectRoute(Math.min(old,routes.length-1))}layers()}
 function favorite(){if(!fav.some(f=>JSON.stringify(ends)===JSON.stringify(f)))fav.unshift(ends.slice());fav=fav.slice(0,30);save('fav',fav);toast('Trajet ajouté aux favoris de cet appareil.')}
 function favorites(){if(!loaded)return;modal('Mes favoris',(fav.length?fav.map(([a,b],i)=>'<div class="row">'+row('star',a[0]+' vers '+b[0],'Choisir ce trajet','recall('+i+')')+btn('trash','removeFav('+i+')','Retirer des favoris')+'</div>').join(''):'<p>Enregistrez un trajet pour le retrouver ici, sur cet appareil.</p>')+action('Enregistrer le trajet actuel','favorite();favorites()','star'))}
 function recall(i){ends=fav[i].slice();closeModal();reset()}
@@ -826,7 +1049,7 @@ async function group(){
  catch{box.textContent='Impossible de charger les bilans.'}
 }
 function download(){let url=URL.createObjectURL(new Blob([JSON.stringify({comparaisons:count,essais:tests},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='Route-Vision-essais.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-function info(){modal('Route Vision · Lubumbashi','<h3>Voyez le trafic avant de prendre la route.</h3><p class="warn">Pilote privé · Les durées restent indicatives. Aucun guidage en direct. Consultez la carte avant le départ ou comme passager.</p><p>Touchez le départ ou la destination pour chercher un lieu, utiliser le GPS ou placer un repère. Faites glisser la carte et pincez pour zoomer.</p><p>Mapbox propose jusqu’à trois itinéraires et estime les durées selon les données disponibles. Le calcul local utilise le réseau enregistré et des durées théoriques. Certaines restrictions ou fermetures peuvent manquer. Respectez la signalisation.</p><p>Le vert indique un faible ralentissement estimé par Mapbox. Le gris correspond à une information absente. Une recherche ne prouve pas la présence du conducteur. Les résultats de circulation disparaissent après huit minutes.</p><p>La recherche en ligne transmet le départ et l’arrivée à Mapbox via le serveur. Aucune vitesse personnelle n’est envoyée. Les essais restent sur cet appareil sauf envoi volontaire du bilan.</p><p>Les lieux et activités sont issus d’un extrait local non exhaustif. Les repères personnels sont enregistrés dans ce navigateur. Réseau routier et lieux © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · ODbL · Extrait Geofabrik, décembre 2026. Base adaptée sous <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>.</p>'+action('Compris','closeModal()','check'))}
+function info(){modal('Route Vision · Lubumbashi','<h3>Voyez le trafic avant de prendre la route.</h3><p class="warn">Pilote privé · Les durées restent indicatives. Aucun guidage en direct. Consultez la carte avant le départ ou comme passager.</p><p>Touchez le départ ou la destination pour chercher un lieu, utiliser le GPS ou placer un repère. Faites glisser la carte et pincez pour zoomer.</p><p>Mapbox propose jusqu’à trois itinéraires et estime les durées selon les données disponibles. Le calcul local utilise le réseau enregistré et des durées théoriques. Certaines restrictions ou fermetures peuvent manquer. Respectez la signalisation.</p><p>Le vert indique un faible ralentissement estimé par Mapbox. Le gris correspond à une information absente. Une recherche ne prouve pas la présence du conducteur. Les résultats de circulation disparaissent après huit minutes.</p><p>La recherche en ligne transmet le départ et l’arrivée à Mapbox via le serveur. Avec le trafic activé et un jeton public, votre appareil consulte les zones des trajets encore grises. Seuls les six axes sont vérifiés avec « Lire les axes ». La lecture supplémentaire laisse les durées inchangées. Aucune vitesse personnelle n’est envoyée. Les essais restent sur cet appareil sauf envoi volontaire du bilan.</p><p>Les lieux et activités sont issus d’un extrait local non exhaustif. Les repères personnels sont enregistrés dans ce navigateur. Réseau routier et lieux © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · ODbL · Extrait Geofabrik, décembre 2026. Base adaptée sous <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>.</p>'+action('Compris','closeModal()','check'))}
 function zoom(f,x=W/2,y=H/2){let a=z;z=Math.min(2,Math.max(.023,z*f));cx+=(x-W/2)*(1/a-1/z);cy+=(y-H/2)*(1/a-1/z);clamp();render()}
 function clamp(){cx=Math.min(16400,Math.max(-14600,cx));cy=Math.min(14500,Math.max(-14800,cy))}
 let pointers=new Map(),drag=0;
